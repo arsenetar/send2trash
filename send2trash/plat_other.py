@@ -169,7 +169,11 @@ def send2trash(paths):
             raise OSError(errno.ENOENT, f"File not found: {path}")
         # ...should check whether the user has the necessary permissions to delete
         # it, before starting the trashing operation itself. [2]
-        if not os.access(path_b, os.W_OK):
+        # Deleting (renaming) a file requires write and execute permission
+        # on its parent directory, not write permission on the file itself,
+        # so read-only files in a writable directory can be trashed.
+        parent = op.dirname(op.abspath(path_b))
+        if not os.access(parent, os.W_OK | os.X_OK):
             raise OSError(errno.EACCES, f"Permission denied: {path}")
 
         path_dev = get_dev(path_b)
