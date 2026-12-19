@@ -48,6 +48,31 @@ def test_trash(test_file):
     assert op.exists(test_file) is False
 
 
+@pytest.mark.skipif(
+    hasattr(os, "geteuid") and os.geteuid() == 0,
+    reason="root bypasses file permission checks",
+)
+def test_trash_readonly_file(tmp_path, monkeypatch):
+    # A read-only file in a writable directory can be renamed into the
+    # trash: deleting requires write permission on the parent directory,
+    # not on the file itself.
+    data_home = tmp_path / ".local" / "share"
+    trash = data_home / "Trash"
+    source = tmp_path / "readonly.txt"
+    source.write_text("trash this file")
+    source.chmod(0o444)
+
+    backend = send2trash.plat_other
+    monkeypatch.setattr(backend, "XDG_DATA_HOME", os.fsencode(data_home))
+    monkeypatch.setattr(backend, "HOMETRASH_B", os.fsencode(trash))
+
+    s2t(source)
+
+    assert not source.exists()
+    assert (trash / "files" / "readonly.txt").read_text() == "trash this file"
+    assert (trash / "info" / "readonly.txt.trashinfo").is_file()
+
+
 @pytest.mark.parametrize("symlink_source", [False, True])
 def test_trash_with_symlink_home(tmp_path, monkeypatch, symlink_source):
     home = tmp_path / "real_home"
@@ -237,8 +262,15 @@ def test_trash_topdir_fallback(gen_ext_vol):
 
 def test_trash_topdir_failure(gen_ext_vol):
     os.chmod(gen_ext_vol[0].trash_topdir, 0o500)  # not writable to induce the exception
-    pytest.raises(TrashPermissionError, s2t, [gen_ext_vol[2]])
-    os.chmod(gen_ext_vol[0].trash_topdir, 0o700)  # writable to allow deletion
+    try:
+        # The file's parent directory is not writable, so the file itself
+        # cannot be removed: a regular PermissionError, not
+        # TrashPermissionError (which is for trash directory problems).
+        with pytest.raises(PermissionError) as excinfo:
+            s2t([gen_ext_vol[2]])
+        assert not isinstance(excinfo.value, TrashPermissionError)
+    finally:
+        os.chmod(gen_ext_vol[0].trash_topdir, 0o700)  # writable to allow deletion
 
 
 def test_trash_symlink(gen_ext_vol):
