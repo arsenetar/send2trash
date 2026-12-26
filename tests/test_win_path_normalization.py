@@ -85,6 +85,10 @@ def test_modern_normalizes_forward_and_mixed_slashes(monkeypatch):
     fake_shellcon.FOF_ALLOWUNDO = 16
     fake_shellcon.TSF_DELETE_RECYCLE_IF_POSSIBLE = 1
     fake_shellcon.SHGDN_FORPARSING = 0
+    fake_shellcon.COPYENGINE_E_ACCESS_DENIED_SRC = 1
+    fake_shellcon.COPYENGINE_E_ACCESS_DENIED_DEST = 2
+    fake_shellcon.COPYENGINE_E_SHARING_VIOLATION_SRC = 3
+    fake_shellcon.COPYENGINE_E_SHARING_VIOLATION_DEST = 4
 
     fake_policy = types.ModuleType("win32com.server.policy")
     fake_policy.DesignatedWrapPolicy = type("DesignatedWrapPolicy", (), {"_wrap_": lambda self, obj: None})
