@@ -5,8 +5,8 @@
 # http://www.hardcoded.net/licenses/bsd_license
 
 import sys
-
 from argparse import ArgumentParser
+
 from send2trash import send2trash
 
 if sys.version_info[0] < 3:

@@ -6,11 +6,13 @@
 
 import os.path as op
 from platform import version
+
 import pythoncom
 import pywintypes
 import winerror
 from win32api import FormatMessage
 from win32com.shell import shell, shellcon
+
 from send2trash.exceptions import TrashPermissionError
 from send2trash.util import preprocess_paths
 from send2trash.win.IFileOperationProgressSink import create_sink

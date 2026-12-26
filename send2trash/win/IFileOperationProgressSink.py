@@ -3,9 +3,9 @@
 
 import pythoncom
 import winerror
-from win32com.shell import shell, shellcon
 from win32com.server.exception import COMException
 from win32com.server.policy import DesignatedWrapPolicy
+from win32com.shell import shell, shellcon
 
 
 class FileOperationProgressSink(DesignatedWrapPolicy):

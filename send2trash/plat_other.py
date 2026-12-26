@@ -16,15 +16,16 @@
 
 
 import errno
-import shutil
 import os
 import os.path as op
+import shutil
+import stat
 from contextlib import suppress
 from datetime import datetime
-import stat
 from urllib.parse import quote
-from send2trash.util import preprocess_paths
+
 from send2trash.exceptions import TrashPermissionError
+from send2trash.util import preprocess_paths
 
 FILES_DIR = b"files"
 INFO_DIR = b"info"

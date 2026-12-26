@@ -5,7 +5,6 @@ from pathlib import Path
 
 import pytest
 
-
 SELECTOR = Path(__file__).parents[1] / "send2trash" / "mac" / "__init__.py"
 
 
