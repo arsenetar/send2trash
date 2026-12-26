@@ -9,8 +9,7 @@ import types
 def _load_plat_other(monkeypatch):
     if not hasattr(os, "environb"):
         monkeypatch.setattr(os, "environb", {b"XDG_DATA_HOME": b"/home/user/.local/share"}, raising=False)
-    if not hasattr(os, "getuid"):
-        monkeypatch.setattr(os, "getuid", lambda: 1000, raising=False)
+    monkeypatch.setattr(os, "getuid", lambda: 1000, raising=False)
     monkeypatch.delitem(sys.modules, "send2trash.plat_other", raising=False)
     plat_other = importlib.import_module("send2trash.plat_other")
     fake_op = types.ModuleType("posixpath")
