@@ -1,4 +1,5 @@
 """Tests for Windows path normalization in legacy and modern backends."""
+
 import importlib
 import sys
 import types
