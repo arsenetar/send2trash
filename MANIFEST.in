@@ -1,1 +1,1 @@
-include CHANGES.rst LICENSE tests/conftest.py
+include CHANGES.rst LICENSE NOTICE tests/conftest.py

@@ -8,8 +8,12 @@ version = "2.2.0"
 description = "Send file to trash natively under Mac OS X, Windows and Linux"
 readme = "README.rst"
 license = "BSD-3-Clause"
-license-files = ["LICENSE"]
+license-files = ["LICENSE", "NOTICE"]
 authors = [
+    {name = "Virgil Dupras"},
+    {name = "Andrew Senetar", email = "arsenetar@voltaicideas.net"},
+]
+maintainers = [
     {name = "Andrew Senetar", email = "arsenetar@voltaicideas.net"},
 ]
 classifiers = [
