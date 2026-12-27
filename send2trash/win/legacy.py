@@ -205,8 +205,8 @@ def send2trash(paths):
     # convert data type
     paths = [str(path, "mbcs") if not isinstance(path, str) else path for path in paths]
     original_paths = paths
-    # convert to full paths
-    paths = [op.abspath(path) if not op.isabs(path) else path for path in paths]
+    # convert to full normalized paths
+    paths = [op.abspath(path) for path in paths]
     # SHFileOperationW offers no way to stop it from deleting permanently what it cannot recycle,
     # so refuse a path it would treat that way before calling it (see #28).
     if long_paths_enabled():
