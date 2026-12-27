@@ -175,6 +175,11 @@ def send2trash(paths):
         parent = op.dirname(op.abspath(path_b))
         if not os.access(parent, os.W_OK | os.X_OK):
             raise OSError(errno.EACCES, f"Permission denied: {path}")
+        # Renaming a directory into a different parent also updates its
+        # ".." entry, which requires write permission on the directory
+        # itself; check that up front instead of failing mid-operation.
+        if op.isdir(path_b) and not op.islink(path_b) and not os.access(path_b, os.W_OK):
+            raise OSError(errno.EACCES, f"Permission denied: {path}")
 
         path_dev = get_dev(path_b)
         # If XDG_DATA_HOME or HOMETRASH do not yet exist we need to stat the
