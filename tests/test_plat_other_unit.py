@@ -1,4 +1,5 @@
 """Cross-platform unit tests for Freedesktop plat_other mount-point resolution."""
+
 import importlib
 import os
 import posixpath
