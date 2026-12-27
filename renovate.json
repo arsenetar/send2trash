@@ -1,0 +1,33 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "extends": [
+    "config:recommended",
+    ":enablePreCommit"
+  ],
+  "minimumReleaseAge": "7 days",
+  "vulnerabilityAlerts": {
+    "minimumReleaseAge": null
+  },
+  "packageRules": [
+    {
+      "description": "Do not apply the release-age wait to first-party dependencies",
+      "matchPackageNames": [
+        "send2trash",
+        "/^arsenetar\\//"
+      ],
+      "minimumReleaseAge": null
+    },
+    {
+      "description": "Group minor and patch updates to workflow dependencies",
+      "matchManagers": ["github-actions"],
+      "matchUpdateTypes": ["minor", "patch"],
+      "groupName": "CI minor/patch updates"
+    },
+    {
+      "description": "Group minor and patch updates to pre-commit hooks",
+      "matchManagers": ["pre-commit"],
+      "matchUpdateTypes": ["minor", "patch"],
+      "groupName": "pre-commit minor/patch updates"
+    }
+  ]
+}

@@ -16,14 +16,16 @@
 
 
 import errno
-import shutil
 import os
 import os.path as op
-from datetime import datetime
+import shutil
 import stat
+from contextlib import suppress
+from datetime import datetime
 from urllib.parse import quote
-from send2trash.util import preprocess_paths
+
 from send2trash.exceptions import TrashPermissionError
+from send2trash.util import preprocess_paths
 
 FILES_DIR = b"files"
 INFO_DIR = b"info"
@@ -91,21 +93,30 @@ def trash_move(src, dst, topdir=None, cross_dev=False):
     check_create(files_path)
     check_create(info_path)
 
-    with open(op.join(info_path, dest_name + INFO_SUFFIX), "w") as f:
+    info_file = op.join(info_path, dest_name + INFO_SUFFIX)
+    with open(info_file, "w") as f:
         f.write(info_for(src, topdir))
     dest_path = op.join(files_path, dest_name)
     if cross_dev:
         shutil.move(os.fsdecode(src), os.fsdecode(dest_path))
     else:
-        os.rename(src, dest_path)
+        try:
+            os.rename(src, dest_path)
+        except OSError:
+            with suppress(OSError):
+                os.unlink(info_file)
+            raise
 
 
 def find_mount_point(path):
     # Even if something's wrong, "/" is a mount point, so the loop will exit.
     # Use realpath in case it's a symlink
     path = op.realpath(path)  # Required to avoid infinite loop
-    while not op.ismount(path):  # Note ismount() does not always detect mounts
-        path = op.split(path)[0]
+    while not op.isdir(path) or not op.ismount(path):  # Note ismount() does not always detect mounts
+        parent = op.split(path)[0]
+        if parent == path:
+            break
+        path = parent
     return path
 
 

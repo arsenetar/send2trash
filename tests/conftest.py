@@ -1,6 +1,7 @@
-import sys
 import os
+import sys
 from tempfile import NamedTemporaryFile
+
 import pytest
 
 # Only import HOMETRASH on supported platforms

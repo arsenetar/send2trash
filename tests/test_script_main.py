@@ -1,4 +1,5 @@
 from os import path as op
+
 import pytest
 
 from send2trash.__main__ import main as trash_main

@@ -5,16 +5,27 @@
 # http://www.hardcoded.net/licenses/bsd_license
 
 
-from ctypes import cdll, byref, Structure, c_char, c_char_p
+from ctypes import Structure, byref, c_char, c_char_p, cdll
 from ctypes.util import find_library
 
 from send2trash.util import preprocess_paths
 
-Foundation = cdll.LoadLibrary(find_library("Foundation"))
-CoreServices = cdll.LoadLibrary(find_library("CoreServices"))
 
-GetMacOSStatusCommentString = Foundation.GetMacOSStatusCommentString
-GetMacOSStatusCommentString.restype = c_char_p
+def _load_framework(name):
+    lib = find_library(name)
+    if lib is None:
+        raise OSError(f"Could not find macOS framework: {name}")
+    return cdll.LoadLibrary(lib)
+
+
+Foundation = _load_framework("Foundation")
+CoreServices = _load_framework("CoreServices")
+
+GetMacOSStatusCommentString = getattr(Foundation, "GetMacOSStatusCommentString", None)
+if GetMacOSStatusCommentString is None:
+    GetMacOSStatusCommentString = getattr(CoreServices, "GetMacOSStatusCommentString", None)
+if GetMacOSStatusCommentString is not None:
+    GetMacOSStatusCommentString.restype = c_char_p
 FSPathMakeRefWithOptions = CoreServices.FSPathMakeRefWithOptions
 FSMoveObjectToTrashSync = CoreServices.FSMoveObjectToTrashSync
 
@@ -34,7 +45,11 @@ class FSRef(Structure):
 
 def check_op_result(op_result):
     if op_result:
-        msg = GetMacOSStatusCommentString(op_result).decode("utf-8")
+        if GetMacOSStatusCommentString is not None:
+            comment = GetMacOSStatusCommentString(op_result)
+            msg = comment.decode("utf-8") if comment else f"OSStatus error {op_result}"
+        else:
+            msg = f"OSStatus error {op_result}"
         raise OSError(msg)
 
 
