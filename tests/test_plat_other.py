@@ -65,6 +65,9 @@ def test_trash_readonly_file(tmp_path, monkeypatch):
     backend = send2trash.plat_other
     monkeypatch.setattr(backend, "XDG_DATA_HOME", os.fsencode(data_home))
     monkeypatch.setattr(backend, "HOMETRASH_B", os.fsencode(trash))
+    # Keep the file and the trash on the "same device" even when tmp_path
+    # is on a different filesystem than the home directory.
+    monkeypatch.setattr(backend, "get_dev", lambda path: 1)
 
     s2t(source)
 
@@ -261,14 +264,28 @@ def test_trash_topdir_fallback(gen_ext_vol):
 
 
 def test_trash_topdir_failure(gen_ext_vol):
+    # A file directly in the read-only topdir cannot be removed at all:
+    # its parent directory is not writable, so this is a regular
+    # PermissionError, not TrashPermissionError (which is for trash
+    # directory problems).
     os.chmod(gen_ext_vol[0].trash_topdir, 0o500)  # not writable to induce the exception
     try:
-        # The file's parent directory is not writable, so the file itself
-        # cannot be removed: a regular PermissionError, not
-        # TrashPermissionError (which is for trash directory problems).
         with pytest.raises(PermissionError) as excinfo:
             s2t([gen_ext_vol[2]])
         assert not isinstance(excinfo.value, TrashPermissionError)
+    finally:
+        os.chmod(gen_ext_vol[0].trash_topdir, 0o700)  # writable to allow deletion
+
+    # A file in a writable subdirectory passes the removal check, but
+    # creating the ".Trash-$uid" directory in the read-only topdir
+    # fails: that is what TrashPermissionError covers.
+    subdir = op.join(gen_ext_vol[0].trash_topdir, "subdir")
+    os.mkdir(subdir, 0o700)
+    file_path = op.join(subdir, gen_ext_vol[1])
+    touch(file_path)
+    os.chmod(gen_ext_vol[0].trash_topdir, 0o500)
+    try:
+        pytest.raises(TrashPermissionError, s2t, [file_path])
     finally:
         os.chmod(gen_ext_vol[0].trash_topdir, 0o700)  # writable to allow deletion
 
