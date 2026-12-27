@@ -1,8 +1,6 @@
-# Copyright 2017 Virgil Dupras
-
-# This software is licensed under the "BSD" License as described in the "LICENSE" file,
-# which should be included with this package. The terms are also available at
-# http://www.hardcoded.net/licenses/bsd_license
+# SPDX-License-Identifier: BSD-3-Clause
+# SPDX-FileCopyrightText: 2017 Virgil Dupras
+# SPDX-FileCopyrightText: 2017-2026 Andrew Senetar and Send2Trash contributors
 
 # This is a reimplementation of plat_other.py with reference to the
 # freedesktop.org trash specification:

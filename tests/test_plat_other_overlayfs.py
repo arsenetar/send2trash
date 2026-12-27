@@ -1,4 +1,8 @@
+# SPDX-License-Identifier: BSD-3-Clause
+# SPDX-FileCopyrightText: 2026 Andrew Senetar and Send2Trash contributors
+
 """Cross-platform unit tests for Freedesktop plat_other overlayfs device handling."""
+
 import importlib
 import os
 import posixpath
