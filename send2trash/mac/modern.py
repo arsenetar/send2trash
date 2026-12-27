@@ -4,7 +4,8 @@
 # which should be included with this package. The terms are also available at
 # http://www.hardcoded.net/licenses/bsd_license
 
-from Foundation import NSFileManager, NSURL
+from Foundation import NSURL, NSFileManager
+
 from send2trash.util import preprocess_paths
 
 

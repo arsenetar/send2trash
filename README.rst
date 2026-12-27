@@ -3,10 +3,10 @@ Send2Trash -- Send files to trash on all platforms
 ==================================================
 
 Send2Trash is a small package that sends files to the Trash (or Recycle Bin) *natively* and on
-*all platforms*. On OS X, it uses native ``FSMoveObjectToTrashSync`` Cocoa calls or can use pyobjc 
-with NSFileManager. On Windows, it uses native ``IFileOperation`` call if on Vista or newer and 
-pywin32 is installed or falls back to ``SHFileOperation`` calls. On other platforms, if `PyGObject`_ 
-and `GIO`_ are available, it will use this.  Otherwise, it will fallback to its own implementation of 
+*all platforms*. On OS X, it uses native ``FSMoveObjectToTrashSync`` Cocoa calls or can use pyobjc
+with NSFileManager. On Windows, it uses native ``IFileOperation`` call if on Vista or newer and
+pywin32 is installed or falls back to ``SHFileOperation`` calls. On other platforms, if `PyGObject`_
+and `GIO`_ are available, it will use this.  Otherwise, it will fallback to its own implementation of
 the `trash specifications from freedesktop.org`_.
 
 ``ctypes`` is used to access native libraries, so no compilation is necessary.
@@ -16,7 +16,7 @@ Send2Trash supports Python 3 (versions before 2.x support Python 2).
 Status: Additional Help Welcome
 -------------------------------
 
-Additional help is welcome for supporting this package.  Specifically help with the OSX and Linux 
+Additional help is welcome for supporting this package.  Specifically help with the OSX and Linux
 issues and fixes would be most appreciated.
 
 Installation

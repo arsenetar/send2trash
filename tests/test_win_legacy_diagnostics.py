@@ -1,4 +1,5 @@
 """Mock-only tests for diagnostics from the Windows legacy backend."""
+
 import sys
 
 import pytest

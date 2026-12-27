@@ -2,7 +2,7 @@
 
 name: Default CI/CD
 
-on: 
+on:
   push:
     branches: [master]
   pull_request:
@@ -20,10 +20,18 @@ jobs:
       - name: Install dependencies
         run: |
           python -m pip install --upgrade pip
-          pip install flake8
-      - name: Lint with flake8
+          pip install ruff mypy
+      - name: Lint with ruff
         run: |
-          flake8 .
+          ruff check .
+      - name: Check formatting with ruff
+        run: |
+          ruff format --check .
+      - name: Type check with mypy
+        run: |
+          mypy --platform linux send2trash/__init__.py send2trash/__main__.py send2trash/plat_gio.py send2trash/plat_other.py
+          mypy --platform darwin send2trash/__init__.py send2trash/__main__.py send2trash/mac
+          mypy --platform win32 send2trash/__init__.py send2trash/__main__.py send2trash/win
   test:
     needs: lint
     runs-on: ${{ matrix.os }}

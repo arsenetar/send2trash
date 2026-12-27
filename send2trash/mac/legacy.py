@@ -5,13 +5,21 @@
 # http://www.hardcoded.net/licenses/bsd_license
 
 
-from ctypes import cdll, byref, Structure, c_char, c_char_p
+from ctypes import Structure, byref, c_char, c_char_p, cdll
 from ctypes.util import find_library
 
 from send2trash.util import preprocess_paths
 
-Foundation = cdll.LoadLibrary(find_library("Foundation"))
-CoreServices = cdll.LoadLibrary(find_library("CoreServices"))
+
+def _load_framework(name):
+    lib = find_library(name)
+    if lib is None:
+        raise OSError(f"Could not find macOS framework: {name}")
+    return cdll.LoadLibrary(lib)
+
+
+Foundation = _load_framework("Foundation")
+CoreServices = _load_framework("CoreServices")
 
 GetMacOSStatusCommentString = Foundation.GetMacOSStatusCommentString
 GetMacOSStatusCommentString.restype = c_char_p

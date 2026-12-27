@@ -4,8 +4,8 @@
 # which should be included with this package. The terms are also available at
 # http://www.hardcoded.net/licenses/bsd_license
 
-import os
 import collections.abc
+import os
 
 
 def preprocess_paths(paths):

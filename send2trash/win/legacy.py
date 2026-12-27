@@ -8,16 +8,16 @@ import os
 import os.path as op
 import stat
 from ctypes import (
-    windll,
+    FormatError,
+    GetLastError,
     Structure,
+    addressof,
     byref,
     c_uint,
     create_unicode_buffer,
-    addressof,
-    GetLastError,
-    FormatError,
+    windll,
 )
-from ctypes.wintypes import HWND, UINT, LPCWSTR, BOOL, BOOLEAN
+from ctypes.wintypes import BOOL, BOOLEAN, HWND, LPCWSTR, UINT
 
 from send2trash.exceptions import TrashPermissionError
 from send2trash.util import preprocess_paths
@@ -248,5 +248,5 @@ def send2trash(paths):
     if result:
         error = convert_sh_file_opt_result(result)
         exception = WindowsError(None, FormatError(error), original_paths, error)
-        exception.sh_file_operation_result = result
+        exception.sh_file_operation_result = result  # type: ignore[attr-defined]
         raise exception

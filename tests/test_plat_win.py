@@ -4,7 +4,9 @@ import shutil
 import subprocess
 import sys
 from os import path as op
+
 import pytest
+
 from send2trash import send2trash as s2t
 from send2trash.exceptions import TrashPermissionError
 
@@ -15,9 +17,9 @@ if sys.platform != "win32":
     pytest.skip("Skipping windows-only tests", allow_module_level=True)
 else:
     # import the two versions as well as the "automatic" version
-    from send2trash.win.modern import send2trash as s2t_modern
-    from send2trash.win.legacy import send2trash as s2t_legacy
     from send2trash.win.legacy import long_paths_enabled, too_long_to_recycle, utf16_len
+    from send2trash.win.legacy import send2trash as s2t_legacy
+    from send2trash.win.modern import send2trash as s2t_modern
 
 if s2t_modern is None:
     pytest.fail("Modern send2trash not available")
@@ -239,7 +241,7 @@ def test_trash_nothing_modern():
     try:
         s2t_modern([])
     except Exception as ex:
-        assert False, f"Exception thrown when trashing nothing: {ex}"
+        pytest.fail(f"Exception thrown when trashing nothing: {ex}")
 
 
 def test_trash_folder_legacy(test_dir):
@@ -360,4 +362,4 @@ def test_trash_nothing_legacy():
     try:
         s2t_legacy([])
     except Exception as ex:
-        assert False, f"Exception thrown when trashing nothing: {ex}"
+        pytest.fail(f"Exception thrown when trashing nothing: {ex}")

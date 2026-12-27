@@ -1,22 +1,24 @@
 import codecs
 import errno
 import os
-import sys
-from os import path as op
-from tempfile import mkdtemp, NamedTemporaryFile
 import shutil
 import stat
+import sys
 import uuid
 from configparser import ConfigParser
+from os import path as op
+from tempfile import NamedTemporaryFile, mkdtemp
+
 import pytest
+
 from send2trash import TrashPermissionError
 
 if sys.platform == "win32":
     pytest.skip("Skipping non-windows tests", allow_module_level=True)
 else:
     import send2trash.plat_other
-    from send2trash.plat_other import send2trash as s2t
     from send2trash.plat_other import is_parent
+    from send2trash.plat_other import send2trash as s2t
 
 INFO_SUFFIX = send2trash.plat_other.INFO_SUFFIX.decode()
 HOMETRASH = send2trash.plat_other.HOMETRASH
