@@ -1,8 +1,6 @@
-# Copyright 2017 Virgil Dupras
-
-# This software is licensed under the "BSD" License as described in the "LICENSE" file,
-# which should be included with this package. The terms are also available at
-# http://www.hardcoded.net/licenses/bsd_license
+# SPDX-License-Identifier: BSD-3-Clause
+# SPDX-FileCopyrightText: 2017 Virgil Dupras
+# SPDX-FileCopyrightText: 2017-2026 Andrew Senetar and Send2Trash contributors
 
 # This is a reimplementation of plat_other.py with reference to the
 # freedesktop.org trash specification:
@@ -183,7 +181,12 @@ def send2trash(paths):
         if not os.access(path_b, os.W_OK):
             raise OSError(errno.EACCES, f"Permission denied: {path}")
 
-        path_dev = get_dev(path_b)
+        dev_path = (
+            op.realpath(path_b)
+            if op.isdir(path_b) and not op.islink(path_b)
+            else op.realpath(op.dirname(op.abspath(path_b)))
+        )
+        path_dev = get_dev(dev_path)
         # If XDG_DATA_HOME or HOMETRASH do not yet exist we need to stat the
         # home directory, and these paths will be created further on if needed.
         trash_dev = get_dev(op.realpath(op.expanduser(b"~")))
@@ -194,7 +197,7 @@ def send2trash(paths):
             topdir = XDG_DATA_HOME
             dest_trash = HOMETRASH_B
         else:
-            topdir = find_mount_point(path_b)
+            topdir = find_mount_point(dev_path)
             trash_dev = get_dev(topdir)
             if trash_dev != path_dev:
                 raise OSError(f"Couldn't find mount point for {path}")
