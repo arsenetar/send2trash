@@ -76,6 +76,41 @@ def test_trash_readonly_file(tmp_path, monkeypatch):
     assert (trash / "info" / "readonly.txt.trashinfo").is_file()
 
 
+@pytest.mark.skipif(
+    hasattr(os, "geteuid") and os.geteuid() == 0,
+    reason="root bypasses file permission checks",
+)
+def test_trash_through_symlink_dotdot(tmp_path, monkeypatch):
+    # A path through a symlink followed by ".." (link/../file) lives in
+    # a different real parent than the lexical one: the permission
+    # check must use the real parent, not deny the trash because the
+    # lexical parent is unwritable.
+    real = tmp_path / "real"
+    deep = real / "deep"
+    deep.mkdir(parents=True)
+    source = real / "file.txt"
+    source.write_text("trash this file")
+    lexical = tmp_path / "lexical"
+    lexical.mkdir()
+    (lexical / "link").symlink_to(deep, target_is_directory=True)
+
+    data_home = tmp_path / "data"
+    trash = data_home / "Trash"
+    backend = send2trash.plat_other
+    monkeypatch.setattr(backend, "XDG_DATA_HOME", os.fsencode(data_home))
+    monkeypatch.setattr(backend, "HOMETRASH_B", os.fsencode(trash))
+    monkeypatch.setattr(backend, "get_dev", lambda path: 1)
+
+    lexical.chmod(0o500)
+    try:
+        s2t(str(lexical / "link" / ".." / "file.txt"))
+    finally:
+        lexical.chmod(0o700)
+
+    assert not source.exists()
+    assert (trash / "files" / "file.txt").read_text() == "trash this file"
+
+
 @pytest.mark.parametrize("symlink_source", [False, True])
 def test_trash_with_symlink_home(tmp_path, monkeypatch, symlink_source):
     home = tmp_path / "real_home"
