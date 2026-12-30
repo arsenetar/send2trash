@@ -69,3 +69,20 @@ def test_send2trash_does_not_create_trash_inside_file(monkeypatch):
         assert moved == [(file_path, b"/nanshe_workflow/.Trash-1000", mount_dir)]
     finally:
         sys.modules.pop("send2trash.plat_other", None)
+
+
+def test_empty_or_relative_xdg_data_home_falls_back_to_default(monkeypatch):
+    # The basedir spec says a relative XDG_DATA_HOME is invalid and must be
+    # ignored; an empty one counts as unset. Neither may put the trash
+    # directory relative to the current working directory.
+    monkeypatch.setattr(os, "getuid", lambda: 1000, raising=False)
+    expected = os.path.expanduser(b"~/.local/share")
+    for value in (b"", b"relative/share"):
+        monkeypatch.setattr(os, "environb", {b"XDG_DATA_HOME": value}, raising=False)
+        monkeypatch.delitem(sys.modules, "send2trash.plat_other", raising=False)
+        try:
+            plat_other = importlib.import_module("send2trash.plat_other")
+            assert plat_other.XDG_DATA_HOME == expected
+            assert plat_other.HOMETRASH_B == os.path.join(expected, b"Trash")
+        finally:
+            sys.modules.pop("send2trash.plat_other", None)

@@ -29,8 +29,11 @@ FILES_DIR = b"files"
 INFO_DIR = b"info"
 INFO_SUFFIX = b".trashinfo"
 
-# Default of ~/.local/share [3]
-XDG_DATA_HOME = op.expanduser(os.environb.get(b"XDG_DATA_HOME", b"~/.local/share"))
+# Default of ~/.local/share [3]. An empty XDG_DATA_HOME counts as unset,
+# and a relative one is invalid and ignored [3], so neither can put the
+# trash directory relative to the current working directory.
+_xdg_data_home = op.expanduser(os.environb.get(b"XDG_DATA_HOME", b""))
+XDG_DATA_HOME = _xdg_data_home if op.isabs(_xdg_data_home) else op.expanduser(b"~/.local/share")
 HOMETRASH_B = op.join(XDG_DATA_HOME, b"Trash")
 HOMETRASH = os.fsdecode(HOMETRASH_B)
 
