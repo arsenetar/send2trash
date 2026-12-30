@@ -155,6 +155,25 @@ def get_dev(path):
     return os.lstat(path).st_dev
 
 
+def check_removable(path, path_b):
+    # Deleting (renaming) a file requires write and execute permission
+    # on its parent directory, not write permission on the file itself,
+    # so read-only files in a writable directory can be trashed.
+    # Resolve symlinks in the directory part only: a path through a
+    # symlink followed by ".." (link/../file) has a different real
+    # parent than the lexical one abspath() would give, while the
+    # final component may itself be a symlink that must not be
+    # resolved.
+    parent = op.realpath(op.dirname(path_b) or b".")
+    if not os.access(parent, os.W_OK | os.X_OK):
+        raise OSError(errno.EACCES, f"Permission denied: {path}")
+    # Renaming a directory into a different parent also updates its
+    # ".." entry, which requires write permission on the directory
+    # itself; check that up front instead of failing mid-operation.
+    if op.isdir(path_b) and not op.islink(path_b) and not os.access(path_b, os.W_OK):
+        raise OSError(errno.EACCES, f"Permission denied: {path}")
+
+
 def send2trash(paths):
     paths = preprocess_paths(paths)
     for path in paths:
@@ -169,22 +188,7 @@ def send2trash(paths):
             raise OSError(errno.ENOENT, f"File not found: {path}")
         # ...should check whether the user has the necessary permissions to delete
         # it, before starting the trashing operation itself. [2]
-        # Deleting (renaming) a file requires write and execute permission
-        # on its parent directory, not write permission on the file itself,
-        # so read-only files in a writable directory can be trashed.
-# Resolve symlinks in the directory part only: a path through a
-        # symlink followed by ".." (link/../file) has a different real
-        # parent than the lexical one abspath() would give, while the
-        # final component may itself be a symlink that must not be
-        # resolved.
-        parent = op.realpath(op.dirname(path_b) or b".")
-        if not os.access(parent, os.W_OK | os.X_OK):
-            raise OSError(errno.EACCES, f"Permission denied: {path}")
-        # Renaming a directory into a different parent also updates its
-        # ".." entry, which requires write permission on the directory
-        # itself; check that up front instead of failing mid-operation.
-        if op.isdir(path_b) and not op.islink(path_b) and not os.access(path_b, os.W_OK):
-            raise OSError(errno.EACCES, f"Permission denied: {path}")
+        check_removable(path, path_b)
 
         path_dev = get_dev(path_b)
         # If XDG_DATA_HOME or HOMETRASH do not yet exist we need to stat the
