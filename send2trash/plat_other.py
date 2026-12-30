@@ -172,7 +172,12 @@ def send2trash(paths):
         # Deleting (renaming) a file requires write and execute permission
         # on its parent directory, not write permission on the file itself,
         # so read-only files in a writable directory can be trashed.
-        parent = op.dirname(op.abspath(path_b))
+# Resolve symlinks in the directory part only: a path through a
+        # symlink followed by ".." (link/../file) has a different real
+        # parent than the lexical one abspath() would give, while the
+        # final component may itself be a symlink that must not be
+        # resolved.
+        parent = op.realpath(op.dirname(path_b) or b".")
         if not os.access(parent, os.W_OK | os.X_OK):
             raise OSError(errno.EACCES, f"Permission denied: {path}")
         # Renaming a directory into a different parent also updates its
