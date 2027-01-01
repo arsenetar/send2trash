@@ -62,16 +62,13 @@ def format_date(date):
 def info_for(src, topdir):
     # ...it MUST not include a ".." directory, and for files not "under" that
     # directory, absolute pathnames must be used. [2]
-    if topdir is None:
-        src = op.abspath(src)
-    else:
-        # Resolve parent directories without following the entry being trashed.
-        canonical_src = op.abspath(op.join(op.realpath(op.dirname(src)), op.basename(src)))
+    # Resolve parent directories without following the entry being trashed.
+    canonical_src = op.abspath(op.join(op.realpath(op.dirname(src)), op.basename(src)))
+    src = canonical_src
+    if topdir is not None:
         canonical_topdir = op.realpath(topdir)
         if op.commonpath((canonical_src, canonical_topdir)) == canonical_topdir:
             src = op.relpath(canonical_src, canonical_topdir)
-        else:
-            src = op.abspath(src)
 
     info = "[Trash Info]\n"
     info += "Path=" + quote(src) + "\n"

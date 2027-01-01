@@ -206,7 +206,7 @@ def test_info_resolves_parent_and_topdir_aliases(tmp_path):
 
 
 @pytest.mark.parametrize("with_topdir", [False, True])
-def test_info_preserves_absolute_outside_alias(tmp_path, with_topdir):
+def test_info_uses_real_absolute_path_outside_alias(tmp_path, with_topdir):
     topdir = tmp_path / "data"
     topdir.mkdir()
     outside = tmp_path / "outside"
@@ -218,6 +218,25 @@ def test_info_preserves_absolute_outside_alias(tmp_path, with_topdir):
 
     info = ConfigParser()
     info.read_string(plat_other.info_for(os.fsencode(source), os.fsencode(topdir) if with_topdir else None))
+
+    assert unquote(info.get("Trash Info", "Path", raw=True)) == str(outside / "link")
+
+
+@pytest.mark.parametrize("with_topdir", [False, True])
+def test_info_uses_real_parent_for_symlink_dotdot(tmp_path, with_topdir):
+    topdir = tmp_path / "data"
+    topdir.mkdir()
+    real = tmp_path / "real"
+    deep = real / "deep"
+    deep.mkdir(parents=True)
+    alias = tmp_path / "alias"
+    alias.symlink_to(deep, target_is_directory=True)
+    source = real / "link"
+    source.symlink_to(tmp_path / "missing")
+    spelled = alias / ".." / "link"
+
+    info = ConfigParser()
+    info.read_string(plat_other.info_for(os.fsencode(spelled), os.fsencode(topdir) if with_topdir else None))
 
     assert unquote(info.get("Trash Info", "Path", raw=True)) == str(source)
 
