@@ -101,15 +101,15 @@ def trash_move(src, dst, topdir=None, cross_dev=False):
     with open(info_file, "w") as f:
         f.write(info_for(src, topdir))
     dest_path = op.join(files_path, dest_name)
-    if cross_dev:
-        shutil.move(os.fsdecode(src), os.fsdecode(dest_path))
-    else:
-        try:
+    try:
+        if cross_dev:
+            shutil.move(os.fsdecode(src), os.fsdecode(dest_path))
+        else:
             os.rename(src, dest_path)
-        except OSError:
-            with suppress(OSError):
-                os.unlink(info_file)
-            raise
+    except OSError:
+        with suppress(OSError):
+            os.unlink(info_file)
+        raise
 
 
 def find_mount_point(path):

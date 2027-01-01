@@ -227,6 +227,27 @@ def test_trash_move_rename_failure(tmp_path, monkeypatch, error_number):
     assert list((trash / "info").iterdir()) == []
 
 
+def test_trash_move_cross_device_failure_removes_info(tmp_path, monkeypatch):
+    source = tmp_path / "test.txt"
+    source.write_text("contents", encoding="utf-8")
+    trash = tmp_path / "Trash"
+    error = OSError(errno.EACCES, "move failed")
+
+    def failed_move(src, dst):
+        raise error
+
+    monkeypatch.setattr(send2trash.plat_other.shutil, "move", failed_move)
+    with pytest.raises(OSError) as raised:
+        send2trash.plat_other.trash_move(
+            os.fsencode(source), os.fsencode(trash), cross_dev=True
+        )
+
+    assert raised.value is error
+    assert source.read_text(encoding="utf-8") == "contents"
+    assert list((trash / "files").iterdir()) == []
+    assert list((trash / "info").iterdir()) == []
+
+
 def test_trash_move_rename_failure_preserves_error_if_cleanup_fails(tmp_path, monkeypatch):
     source = tmp_path / "test.txt"
     source.write_text("contents", encoding="utf-8")
