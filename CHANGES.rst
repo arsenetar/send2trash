@@ -12,6 +12,7 @@ Version 2.3.0 -- 2026/12/31
 * Check parent directory permission instead of file permission in Freedesktop backend by @bulbshalb23 in https://github.com/arsenetar/send2trash/pull/129
 * Ignore an empty or relative XDG_DATA_HOME in the freedesktop backend by @baimocn in https://github.com/arsenetar/send2trash/pull/142
 * GIO: report the failing path in TrashPermissionError by @lux-liang in https://github.com/arsenetar/send2trash/pull/141
+* Fix broken symlinks in Freedesktop trash by @fly1d in https://github.com/arsenetar/send2trash/pull/144
 
 Version 2.2.0 -- 2026/11/11
 ---------------------------
