@@ -51,6 +51,69 @@ def test_trash(test_file):
     assert op.exists(test_file) is False
 
 
+@pytest.mark.skipif(
+    hasattr(os, "geteuid") and os.geteuid() == 0,
+    reason="root bypasses file permission checks",
+)
+def test_trash_readonly_file(tmp_path, monkeypatch):
+    # A read-only file in a writable directory can be renamed into the
+    # trash: deleting requires write permission on the parent directory,
+    # not on the file itself.
+    data_home = tmp_path / ".local" / "share"
+    trash = data_home / "Trash"
+    source = tmp_path / "readonly.txt"
+    source.write_text("trash this file")
+    source.chmod(0o444)
+
+    backend = send2trash.plat_other
+    monkeypatch.setattr(backend, "XDG_DATA_HOME", os.fsencode(data_home))
+    monkeypatch.setattr(backend, "HOMETRASH_B", os.fsencode(trash))
+    # Keep the file and the trash on the "same device" even when tmp_path
+    # is on a different filesystem than the home directory.
+    monkeypatch.setattr(backend, "get_dev", lambda path: 1)
+
+    s2t(source)
+
+    assert not source.exists()
+    assert (trash / "files" / "readonly.txt").read_text() == "trash this file"
+    assert (trash / "info" / "readonly.txt.trashinfo").is_file()
+
+
+@pytest.mark.skipif(
+    hasattr(os, "geteuid") and os.geteuid() == 0,
+    reason="root bypasses file permission checks",
+)
+def test_trash_through_symlink_dotdot(tmp_path, monkeypatch):
+    # A path through a symlink followed by ".." (link/../file) lives in
+    # a different real parent than the lexical one: the permission
+    # check must use the real parent, not deny the trash because the
+    # lexical parent is unwritable.
+    real = tmp_path / "real"
+    deep = real / "deep"
+    deep.mkdir(parents=True)
+    source = real / "file.txt"
+    source.write_text("trash this file")
+    lexical = tmp_path / "lexical"
+    lexical.mkdir()
+    (lexical / "link").symlink_to(deep, target_is_directory=True)
+
+    data_home = tmp_path / "data"
+    trash = data_home / "Trash"
+    backend = send2trash.plat_other
+    monkeypatch.setattr(backend, "XDG_DATA_HOME", os.fsencode(data_home))
+    monkeypatch.setattr(backend, "HOMETRASH_B", os.fsencode(trash))
+    monkeypatch.setattr(backend, "get_dev", lambda path: 1)
+
+    lexical.chmod(0o500)
+    try:
+        s2t(str(lexical / "link" / ".." / "file.txt"))
+    finally:
+        lexical.chmod(0o700)
+
+    assert not source.exists()
+    assert (trash / "files" / "file.txt").read_text() == "trash this file"
+
+
 @pytest.mark.parametrize("symlink_source", [False, True])
 def test_trash_with_symlink_home(tmp_path, monkeypatch, symlink_source):
     home = tmp_path / "real_home"
@@ -319,9 +382,30 @@ def test_trash_topdir_fallback(gen_ext_vol):
 
 
 def test_trash_topdir_failure(gen_ext_vol):
+    # A file directly in the read-only topdir cannot be removed at all:
+    # its parent directory is not writable, so this is a regular
+    # PermissionError, not TrashPermissionError (which is for trash
+    # directory problems).
     os.chmod(gen_ext_vol[0].trash_topdir, 0o500)  # not writable to induce the exception
-    pytest.raises(TrashPermissionError, s2t, [gen_ext_vol[2]])
-    os.chmod(gen_ext_vol[0].trash_topdir, 0o700)  # writable to allow deletion
+    try:
+        with pytest.raises(PermissionError) as excinfo:
+            s2t([gen_ext_vol[2]])
+        assert not isinstance(excinfo.value, TrashPermissionError)
+    finally:
+        os.chmod(gen_ext_vol[0].trash_topdir, 0o700)  # writable to allow deletion
+
+    # A file in a writable subdirectory passes the removal check, but
+    # creating the ".Trash-$uid" directory in the read-only topdir
+    # fails: that is what TrashPermissionError covers.
+    subdir = op.join(gen_ext_vol[0].trash_topdir, "subdir")
+    os.mkdir(subdir, 0o700)
+    file_path = op.join(subdir, gen_ext_vol[1])
+    touch(file_path)
+    os.chmod(gen_ext_vol[0].trash_topdir, 0o500)
+    try:
+        pytest.raises(TrashPermissionError, s2t, [file_path])
+    finally:
+        os.chmod(gen_ext_vol[0].trash_topdir, 0o700)  # writable to allow deletion
 
 
 def test_trash_symlink(gen_ext_vol):
