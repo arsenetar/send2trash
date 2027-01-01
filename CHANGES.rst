@@ -1,5 +1,19 @@
 Changes
 =======
+Version 2.3.0 -- 2026/12/31
+---------------------------
+* fix: remove orphan trashinfo after failed rename by @pentaoa in https://github.com/arsenetar/send2trash/pull/113
+* Windows legacy: refuse paths the Recycle Bin would delete permanently by @volkanncicek in https://github.com/arsenetar/send2trash/pull/118
+* properly raise COMException and check for return code by @rheard in https://github.com/arsenetar/send2trash/pull/115
+* Avoid returning non-directory paths from find_mount_point by @M-Colley in https://github.com/arsenetar/send2trash/pull/126
+* Fix macOS legacy import crash on missing status symbol by @M-Colley in https://github.com/arsenetar/send2trash/pull/125
+* Normalize absolute Windows paths with forward slashes by @M-Colley in https://github.com/arsenetar/send2trash/pull/124
+* Check parent directory device for files in Freedesktop trash by @M-Colley in https://github.com/arsenetar/send2trash/pull/127
+* Check parent directory permission instead of file permission in Freedesktop backend by @bulbshalb23 in https://github.com/arsenetar/send2trash/pull/129
+* Ignore an empty or relative XDG_DATA_HOME in the freedesktop backend by @baimocn in https://github.com/arsenetar/send2trash/pull/142
+* GIO: report the failing path in TrashPermissionError by @lux-liang in https://github.com/arsenetar/send2trash/pull/141
+* Fix broken symlinks in Freedesktop trash by @fly1d in https://github.com/arsenetar/send2trash/pull/144
+
 Version 2.2.0 -- 2026/11/11
 ---------------------------
 * Resolve path validation flaw (https://github.com/arsenetar/send2trash/security/advisories/GHSA-fgv9-r74r-hqmx) in 522bafe
