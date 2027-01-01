@@ -15,6 +15,7 @@ def _load_plat_other(monkeypatch):
     plat_other = importlib.import_module("send2trash.plat_other")
     fake_op = types.ModuleType("posixpath")
     fake_op.__dict__.update(posixpath.__dict__)
+    monkeypatch.setattr(fake_op, "lexists", lambda p: fake_op.exists(p))
     monkeypatch.setattr(plat_other, "op", fake_op)
     return plat_other, fake_op
 
