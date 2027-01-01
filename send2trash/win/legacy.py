@@ -1,8 +1,6 @@
-# Copyright 2017 Virgil Dupras
-
-# This software is licensed under the "BSD" License as described in the "LICENSE" file,
-# which should be included with this package. The terms are also available at
-# http://www.hardcoded.net/licenses/bsd_license
+# SPDX-License-Identifier: BSD-3-Clause
+# SPDX-FileCopyrightText: 2017 Virgil Dupras
+# SPDX-FileCopyrightText: 2017-2027 Andrew Senetar and Send2Trash contributors
 
 import os
 import os.path as op
@@ -24,6 +22,7 @@ from send2trash.util import preprocess_paths
 
 kernel32 = windll.kernel32
 GetShortPathNameW = kernel32.GetShortPathNameW
+GetDriveTypeW = kernel32.GetDriveTypeW
 
 shell32 = windll.shell32
 SHFileOperationW = shell32.SHFileOperationW
@@ -198,6 +197,30 @@ def too_long_to_recycle(path):
     return None
 
 
+DRIVE_REMOVABLE = 2
+DRIVE_FIXED = 3
+DRIVE_CDROM = 5
+
+
+def strip_prefix(path):
+    return get_awaited_path_from_prefix(*prefix_and_path(path))
+
+
+def on_local_drive(path):
+    """Return whether *path* is stored on a local drive.
+
+    SHFileOperationW deletes a file on an ordinary network share permanently, and still reports
+    success. Windows can keep a Recycle Bin for some network folders, such as a redirected Documents
+    folder, but those are not told apart here. Links in the parent folders are followed, since they
+    can lead from a local drive to a share, but *path* itself is not, because a link is recycled as a
+    link. GetDriveTypeW reports some shares as missing rather than remote, so only the known local
+    types are accepted.
+    """
+    _, folder = prefix_and_path(op.dirname(strip_prefix(path)))
+    drive = op.splitdrive(strip_prefix(op.realpath(folder)))[0]
+    return GetDriveTypeW(drive + "\\") in (DRIVE_REMOVABLE, DRIVE_FIXED, DRIVE_CDROM)
+
+
 def send2trash(paths):
     paths = preprocess_paths(paths)
     if not paths:
@@ -214,7 +237,11 @@ def send2trash(paths):
             if too_long_to_recycle(path) is not None:
                 raise TrashPermissionError(path)
     # get short path to handle path length issues
-    paths = [get_short_path_name(path) for path in paths]
+    short_paths = [get_short_path_name(path) for path in paths]
+    for path in paths:
+        if not on_local_drive(path):
+            raise TrashPermissionError(path)
+    paths = short_paths
     fileop = SHFILEOPSTRUCTW()
     fileop.hwnd = 0
     fileop.wFunc = FO_DELETE

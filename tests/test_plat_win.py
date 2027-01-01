@@ -358,6 +358,61 @@ def test_junction_not_followed_legacy(tmp_path):
     assert too_long_to_recycle(junction) is None
 
 
+# SHFileOperationW deletes a file on a network share permanently, so the legacy backend refuses it.
+@pytest.mark.parametrize("prefix", ["\\\\", "\\\\?\\UNC\\"])
+def test_trash_unc_file_legacy(unc_file, prefix):
+    _trash_not_recyclable(prefix + unc_file[2:], s2t_legacy)
+
+
+def test_trash_mixed_multifile_legacy(test_files, unc_file):
+    _trash_not_recyclable_multifile(test_files + [unc_file], s2t_legacy)
+
+
+def test_missing_unc_file_legacy(unc_file):
+    with pytest.raises(FileNotFoundError):
+        s2t_legacy(unc_file + ".missing")
+
+
+@pytest.fixture(name="unc_link")
+def fixture_unc_link(unc_file, tmp_path):
+    # A local directory symlink that leads to the share
+    link = op.join(str(tmp_path), "link")
+    try:
+        os.symlink(op.dirname(unc_file), link, target_is_directory=True)
+    except OSError:
+        pytest.skip("Symlinks cannot be created")
+    yield link
+    if op.lexists(link):
+        os.rmdir(link)
+
+
+@pytest.mark.parametrize("prefix", ["", "\\\\?\\"])
+def test_trash_file_through_unc_link_legacy(unc_file, unc_link, prefix):
+    _trash_not_recyclable(op.join(prefix + unc_link, op.basename(unc_file)), s2t_legacy)
+
+
+def test_trash_unc_link_legacy(unc_file, unc_link):
+    # The link itself is a local file, and recycling it leaves its target alone
+    s2t_legacy(unc_link)
+    assert op.lexists(unc_link) is False
+    assert op.exists(unc_file) is True
+
+
+# GetDriveTypeW: 0 unknown, 1 no root directory, 2 removable, 3 fixed, 4 remote, 5 CD-ROM, 6 RAM disk
+@pytest.mark.parametrize(("drive_type", "calls"), [(0, 0), (1, 0), (2, 1), (3, 1), (4, 0), (5, 1), (6, 0)])
+def test_drive_type_legacy(test_file, monkeypatch, drive_type, calls):
+    roots = []
+    operations = []
+    monkeypatch.setattr("send2trash.win.legacy.GetDriveTypeW", lambda root: roots.append(root) or drive_type)
+    monkeypatch.setattr("send2trash.win.legacy.SHFileOperationW", lambda fileop: operations.append(fileop) or 0)
+    if calls:
+        s2t_legacy(test_file)
+    else:
+        pytest.raises(TrashPermissionError, s2t_legacy, test_file)
+    assert len(operations) == calls
+    assert roots == [op.splitdrive(op.realpath(test_file[4:]))[0] + "\\"]
+
+
 def test_trash_nothing_legacy():
     try:
         s2t_legacy([])
