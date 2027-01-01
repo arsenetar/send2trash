@@ -1,8 +1,6 @@
-# Copyright 2017 Virgil Dupras
-
-# This software is licensed under the "BSD" License as described in the "LICENSE" file,
-# which should be included with this package. The terms are also available at
-# http://www.hardcoded.net/licenses/bsd_license
+# SPDX-License-Identifier: BSD-3-Clause
+# SPDX-FileCopyrightText: 2017 Virgil Dupras
+# SPDX-FileCopyrightText: 2017-2026 Andrew Senetar and Send2Trash contributors
 
 from gi.repository import Gio, GLib
 
@@ -18,7 +16,8 @@ def send2trash(paths):
             f.trash(cancellable=None)
         except GLib.Error as e:
             if e.code == Gio.IOErrorEnum.NOT_SUPPORTED:
-                # We get here if we can't create a trash directory on the same
-                # device. I don't know if other errors can result in NOT_SUPPORTED.
-                raise TrashPermissionError("") from e
+                # GIO can report this when it can't create a trash directory on
+                # the same device. It doesn't give us that directory's path, so
+                # identify the input that failed.
+                raise TrashPermissionError(path) from e
             raise OSError(e.message) from e
